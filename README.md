@@ -6,7 +6,7 @@ This project was developed as a frontend technical assessment.
 
 ## Live Demo
 
-https://cliniq.vercel.app/
+https://cliniq-appointment-management.vercel.app/
 
 ## Features
 
@@ -44,7 +44,6 @@ https://cliniq.vercel.app/
 | TanStack Query | Data fetching and mutation management |
 | React Hook Form | Form state management |
 | Zod | Schema validation |
-| MSW | Mock REST API |
 | Vitest | Unit testing |
 
 ## Getting Started
@@ -96,34 +95,52 @@ UI Components
       |
 Custom Hooks / TanStack Query
       |
-API Service Layer
-      |
-MSW Mock API
+Asynchronous Mock API Service
       |
 Business Validation
       |
 Mock Database / localStorage
 ```
 
-The application separates UI rendering, data fetching, API communication, business rules, and data persistence.
+The application follows a layered architecture that separates UI rendering, asynchronous data management, business rules, and data persistence.
 
-Business validation functions are shared between the appointment form and mock API handlers to reduce duplicated logic and maintain consistent behavior.
+Business validation functions are shared between the appointment form and the mock service to reduce duplicated logic and maintain consistent behavior.
+
+The service layer can be adapted to communicate with a real REST API in the future without requiring major changes to UI components or custom hooks.
 
 ## Mock API
 
-The application uses Mock Service Worker (MSW) to intercept HTTP requests and simulate a REST API.
+The application uses a typed asynchronous mock service
+to simulate backend operations without requiring an
+external server.
 
-| Method | Endpoint | Description |
-|---|---|---|
-| GET | /api/appointments | Retrieve appointments |
-| GET | /api/doctors | Retrieve doctors |
-| GET | /api/treatments | Retrieve treatments |
-| POST | /api/appointments | Create an appointment |
-| PATCH | /api/appointments/:id | Update appointment status |
+Initial mock data is defined in `mocks/data.ts` and
+persisted in browser localStorage through
+`mocks/database.ts`.
 
-Mock data is persisted in browser localStorage.
+| Service Function | Description |
+|---|---|
+| getAppointments() | Retrieve appointments |
+| getDoctors() | Retrieve doctors |
+| getTreatments() | Retrieve treatments |
+| createAppointment(input) | Create an appointment |
+| updateStatus(id, input) | Update appointment status |
 
-No external backend, database server, or environment variables are required.
+The mock service supports:
+
+- Simulated network latency using asynchronous delays.
+- Typed inputs and response models.
+- Runtime schema validation.
+- Business rule validation.
+- Structured error handling.
+- Persistent appointment data.
+
+The mock service is called directly rather than
+through HTTP requests, eliminating the need for
+a Service Worker.
+
+No external backend, database server, or environment
+variables are required.
 
 ## Business Rules
 
@@ -204,9 +221,21 @@ Run tests in watch mode:
 npm run test:watch
 ```
 
+### Final Verification
+
+The following automated checks were completed
+successfully after the mock service refactoring.
+
+| Check | Command | Result |
+|---|---|---|
+| Unit Tests | `npm run test` | 32/32 Passed |
+| TypeScript | `npm run typecheck` | Passed |
+| ESLint | `npm run lint` | No errors or warnings |
+| Production Build | `npm run build` | Passed |
+
 ## Error State Simulation
 
-In development mode, API failures can be simulated using the browser console:
+In development mode, mock API failures can be simulated using the browser console:
 
 ```js
 localStorage.setItem("cliniq-mock-error", "true");
@@ -234,9 +263,19 @@ This removes locally created appointments and status changes.
 
 ## Technical Decisions
 
-**Why MSW?**
+**Why an asynchronous mock service?**
 
-MSW provides realistic HTTP request and response behavior without requiring a separate backend server. It also allows the service layer to remain independent of the mock implementation.
+A typed asynchronous mock service was chosen to
+simplify the application architecture and deployment
+while preserving realistic asynchronous operations,
+simulated latency, validation, and error handling.
+
+This approach avoids dependencies on HTTP interception
+and Service Worker initialization.
+
+It also keeps the UI independent of the underlying
+data source, allowing future integration with a real
+backend through the service layer.
 
 **Why TanStack Query?**
 
@@ -265,6 +304,9 @@ Browser-local persistence allows appointment changes to survive page refreshes w
 - Arrived and cancelled appointments cannot transition to another status.
 - Resizing across the desktop/mobile breakpoint while editing an appointment may reset unsaved form values.
 - The provided sample appointment dates are fixed. New appointments must use valid future dates and times.
+- API operations are simulated through asynchronous service functions rather than real HTTP endpoints.
+- Local storage does not provide transactional guarantees for concurrent multi-user bookings.
+- The application is intended for demonstration purposes only and should not be used to store real patient information.
 
 ## Implementation Status
 
@@ -278,6 +320,11 @@ Browser-local persistence allows appointment changes to survive page refreshes w
 - [x] Loading, empty, and error states
 - [x] TypeScript data models
 - [x] Overlap detection unit tests
+- [x] Persistent mock data using localStorage
+- [x] Asynchronous mock API service
+- [x] TypeScript type checking
+- [x] ESLint verification
+- [x] Production build verification
 
 All core and additional assessment requirements have been implemented.
 
